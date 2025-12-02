@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Préstamos Solicitados - Biblioteca</title>
+    {% load static %}
+    <style>
+        body {
+            font-family: 'Calibri', 'Arial', sans-serif;
+            background-color: #f4f4f8;
+            margin: 0;
+            padding: 0;
+        }
+        
+        header {
+            background-color: #004c8c;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 20px auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            color: #fff;
+        }
+
+        h2 {
+            color: #333;
+        }
+        
+        .messages {
+            list-style: none;
+            padding: 0;
+            margin-bottom: 20px;
+        }
+        
+        .messages li {
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+        }
+        
+        .success {
+            background-color: #dff0d8;
+            color: #3c763d;
+            border-left: 4px solid #3c763d;
+        }
+        
+        .error {
+            background-color: #f2dede;
+            color: #a94442;
+            border-left: 4px solid #a94442;
+        }
+        
+        .warning {
+            background-color: #fcf8e3;
+            color: #8a6d3b;
+            border-left: 4px solid #8a6d3b;
+        }
+        
+        .alert-container {
+            margin-bottom: 20px;
+        }
+        
+        .alert {
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            background-color: #f2dede;
+            color: #a94442;
+            border-left: 4px solid #d9534f;
+            font-weight: bold;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.7; }
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+            font-size: 12px;
+        }
+        
+        th {
+            background-color: #004c8c;
+            color: white;
+            font-size: 11px;
+        }
+        
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        
+        .empty-message {
+            text-align: center;
+            padding: 20px;
+            color: #888;
+            font-style: italic;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        /* Paleta de colores actualizada para mejor distinción visual */
+        .status-solicitado {
+            background-color: #FF6F00; /* Naranja intenso */
+            color: white;
+        }
+        
+        .status-aprobado_reserva {
+            background-color: #8E24AA; /* Púrpura intenso */
+            color: white;
+        }
+        
+        .status-aprobado {
+            background-color: #2E7D32; /* Verde oscuro */
+            color: white;
+        }
+        
+        .status-rechazado {
+            background-color: #C62828; /* Rojo oscuro */
+            color: white;
+        }
+        
+        .status-finalizado {
+            background-color: #37474F; /* Gris muy oscuro */
+            color: white;
+        }
+        
+        .status-vencido {
+            background-color: #5D4037; /* Marrón oscuro */
+            color: white;
+        }
+        
+        .btn-volver {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: #004c8c;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        
+        .btn-volver:hover {
+            background-color: #003b6f;
+        }
+        
+        .timer {
+            font-weight: bold;
+            color: #d32f2f;
+            font-size: 11px;
+        }
+        
+        .timer-container {
+            text-align: center;
+        }
+        
+        .timer-verde {
+            color: #4caf50;
+        }
+        
+        .timer-amarillo {
+            color: #ff9800;
+        }
+        
+        .timer-rojo {
+            color: #f44336;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .vencido {
+            color: #f44336;
+            font-weight: bold;
+            animation: blink 2s infinite;
+        }
+        
+        /* Estilos para botones de acción */
+        .btn-warning {
+            background-color: #ffc107;
+            color: #212529;
+            padding: 4px 8px;
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 10px;
+            font-weight: bold;
+            margin: 2px;
+            display: inline-block;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-warning:hover {
+            background-color: #e0a800;
+            color: #212529;
+            text-decoration: none;
+        }
+
+        .btn-danger {
+            background-color: #dc3545;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 10px;
+            font-weight: bold;
+            margin: 2px;
+            display: inline-block;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-danger:hover {
+            background-color: #c82333;
+            color: white;
+            text-decoration: none;
+        }
+
+        .btn-sm {
+            font-size: 10px;
+            padding: 3px 6px;
+        }
+        
+        .acciones-container {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 80px;
+        }
+        
+        footer {
+            background-color: #004c8c;
+            color: white;
+            text-align: center;
+            padding: 10px 0;
+            font-size: 1rem;
+            margin-top: 30px;
+        }
+        
+        /* Indicador de extensión */
+        .extension-badge {
+            background-color: #17a2b8;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 9px;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                padding: 10px;
+            }
+            
+            table {
+                font-size: 10px;
+            }
+            
+            th, td {
+                padding: 4px;
+            }
+            
+            .acciones-container {
+                min-width: 60px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Biblioteca Digital</h1>
+    </header>
+    
+    <div class="container">
+        <a href="{% url 'pantalla_principal' %}" class="btn-volver">← Volver a Pantalla Principal</a>
+        
+        <h2>Préstamos Solicitados</h2>
+        
+        {% if messages %}
+        <ul class="messages">
+            {% for message in messages %}
+            <li class="{{ message.tags }}">{{ message }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        
+        {% if alertas %}
+        <div class="alert-container">
+            {% for alerta in alertas %}
+            <div class="alert">
+                🚨 {{ alerta }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        {% if prestamos %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Libro</th>
+                    <th>Usuario</th>
+                    <th>Tipo</th>
+                    <th>Fecha Solicitud</th>
+                    <th>Estado</th>
+                    <th>Tiempo Reserva</th>
+                    <th>Fecha Devolución</th>
+                    <th>Tiempo Restante Préstamo</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for prestamo in prestamos %}
+                <tr>
+                    <td>{{ prestamo.id_prestamo }}</td>
+                    <td>
+                        {{ prestamo.libro.titulo }}
+                        {% if prestamo.extension_solicitada %}
+                            <span class="extension-badge">Extendido</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ prestamo.nombre_usuario }}</td>
+                    <td>{{ prestamo.get_tipo_prestamo_display }}</td>
+                    <td>{{ prestamo.fecha_solicitud|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        <span class="status-badge status-{{ prestamo.estado }}">
+                            {{ prestamo.get_estado_display }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if prestamo.estado == 'solicitado' and prestamo.fecha_limite_reserva %}
+                            <div class="timer-container">
+                                <span class="timer" id="timer-reserva-{{ prestamo.id_prestamo }}" 
+                                      data-end="{{ prestamo.fecha_limite_reserva|date:'Y-m-d H:i:s' }}">
+                                    Calculando...
+                                </span>
+                            </div>
+                        {% elif prestamo.estado == 'vencido' %}
+                            <span class="vencido">RESERVA VENCIDA</span>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if prestamo.fecha_devolucion_programada %}
+                            {{ prestamo.fecha_devolucion_programada|date:"d/m/Y H:i" }}
+                            {% if prestamo.fecha_extension %}
+                                <br><small style="color: #17a2b8;">Ext: {{ prestamo.fecha_extension|date:"d/m/Y" }}</small>
+                            {% endif %}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if prestamo.estado == 'aprobado' and prestamo.fecha_devolucion_programada %}
+                            <div class="timer-container">
+                                <span class="timer" id="timer-prestamo-{{ prestamo.id_prestamo }}" 
+                                      data-end="{{ prestamo.fecha_devolucion_programada|date:'Y-m-d H:i:s' }}">
+                                    Calculando...
+                                </span>
+                            </div>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <!-- Sección de la tabla que necesitas reemplazar -->
+                    <td>
+                        <div class="acciones-container">
+                            {% if prestamo.usuario == user %}
+                                <!-- LÓGICA CORREGIDA DEL BOTÓN DE EXTENSIÓN -->
+                                {% if prestamo.usuario.perfil == 'docente' and prestamo.estado == 'aprobado' and not prestamo.extension_solicitada %}
+                                    <a href="{% url 'extender_prestamo' prestamo.id_prestamo %}" 
+                                    class="btn-warning btn-sm"
+                                    title="Extender 15 días (solo docentes)"
+                                    onclick="return confirm('¿Deseas extender este préstamo por 15 días más?')"
+                                    id="btn-extender-{{ prestamo.id_prestamo }}">
+                                        📅 Extender
+                                    </a>
+                                {% endif %}
+                                
+                                <!-- Botón de Cancelar Reserva -->
+                                {% if prestamo.estado == 'aprobado_reserva' %}
+                                    <a href="{% url 'cancelar_reserva_usuario' prestamo.id_prestamo %}" 
+                                    class="btn-danger btn-sm"
+                                    onclick="return confirm('¿Estás seguro de cancelar esta reserva?')">
+                                        ❌ Cancelar Reserva
+                                    </a>
+                                {% endif %}
+                                
+                                <!-- Mostrar estado si no hay acciones -->
+                                {% if prestamo.usuario.perfil != 'docente' or prestamo.estado != 'aprobado' or prestamo.extension_solicitada %}
+                                    {% if prestamo.estado == 'solicitado' %}
+                                        <small style="color: #FF6F00;">Pendiente aprobación</small>
+                                    {% elif prestamo.estado == 'aprobado' %}
+                                        {% if prestamo.extension_solicitada %}
+                                            <small style="color: #17a2b8;">Préstamo extendido</small>
+                                        {% else %}
+                                            <small style="color: #2E7D32;">Préstamo activo</small>
+                                        {% endif %}
+                                    {% elif prestamo.estado == 'finalizado' %}
+                                        <small style="color: #37474F;">Finalizado</small>
+                                    {% elif prestamo.estado == 'rechazado' %}
+                                        <small style="color: #C62828;">Rechazado</small>
+                                    {% elif prestamo.estado == 'vencido' %}
+                                        <small style="color: #5D4037;">Vencido</small>
+                                    {% endif %}
+                                {% endif %}
+                            {% else %}
+                                <small style="color: #666;">-</small>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="empty-message">No hay préstamos registrados actualmente.</p>
+        {% endif %}
+    </div>
+    
+    <footer>
+        <p>© 2025 ISFD 210. Todos los derechos reservados</p>
+    </footer>
+    
+    <script>
+        // Función para actualizar los cronómetros de reserva
+        function actualizarCronometrosReserva() {
+            const timersReserva = document.querySelectorAll('[id^="timer-reserva-"]');
+            
+            timersReserva.forEach(timer => {
+                const endDate = new Date(timer.dataset.end);
+                const now = new Date();
+                
+                // Solo procesar si hay una fecha válida
+                if (!timer.dataset.end || timer.dataset.end === '' || timer.dataset.end === 'None') {
+                    timer.innerHTML = "Sin cronómetro";
+                    timer.className = "timer";
+                    return;
+                }
+                
+                // Calcular diferencia en milisegundos
+                const diff = endDate - now;
+                
+                if (diff <= 0) {
+                    // Ya venció la reserva
+                    timer.innerHTML = "¡RESERVA VENCIDA!";
+                    timer.className = "timer vencido";
+                } else {
+                    // Calcular días, horas, minutos y segundos
+                    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+                    
+                    // Mostrar tiempo restante
+                    timer.innerHTML = `${days}d ${hours}h ${minutes}m ${seconds}s`;
+                    
+                    // Cambiar color según el tiempo restante
+                    if (diff < 86400000) { // Menos de 24 horas (en milisegundos)
+                        timer.className = "timer timer-rojo";
+                    } else if (diff < 172800000) { // Menos de 48 horas
+                        timer.className = "timer timer-amarillo";
+                    } else {
+                        timer.className = "timer timer-verde";
+                    }
+                }
+            });
+        }
+        
+        // AGREGAR ESTA FUNCIÓN AL JAVASCRIPT EXISTENTE:
+
+            // Función mejorada para actualizar los cronómetros de préstamo
+            function actualizarCronometrosPrestamo() {
+                const timersPrestamo = document.querySelectorAll('[id^="timer-prestamo-"]');
+                
+                timersPrestamo.forEach(timer => {
+                    const endDate = new Date(timer.dataset.end);
+                    const now = new Date();
+                    
+                    // Calcular diferencia en milisegundos
+                    const diff = endDate - now;
+                    
+                    if (diff <= 0) {
+                        // Ya venció el préstamo
+                        timer.innerHTML = "¡PRÉSTAMO VENCIDO!";
+                        timer.className = "timer vencido";
+                    } else {
+                        // Calcular días, horas, minutos y segundos
+                        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+                        
+                        // Mostrar tiempo restante
+                        timer.innerHTML = `${days}d ${hours}h ${minutes}m ${seconds}s`;
+                        
+                        // NUEVO: Obtener ID del préstamo desde el ID del timer
+                        const prestamoId = timer.id.replace('timer-prestamo-', '');
+                        const extenderBtn = document.getElementById(`btn-extender-${prestamoId}`);
+                        
+                        // Cambiar color según el tiempo restante y animar botón de extensión
+                        if (days <= 3) {
+                            timer.className = "timer timer-rojo";
+                            
+                            // ANIMAR BOTÓN DE EXTENSIÓN si existe y es para docentes
+                            if (extenderBtn) {
+                                extenderBtn.style.animation = 'pulse 2s infinite';
+                                extenderBtn.style.backgroundColor = '#ff6b35';
+                                extenderBtn.style.transform = 'scale(1.05)';
+                                extenderBtn.title = `¡URGENTE! Quedan ${days} días. Haz clic para extender 15 días más`;
+                            }
+                        } else if (days <= 7) {
+                            timer.className = "timer timer-amarillo";
+                            
+                            // RESALTAR BOTÓN DE EXTENSIÓN si existe
+                            if (extenderBtn) {
+                                extenderBtn.style.backgroundColor = '#ffc107';
+                                extenderBtn.style.fontWeight = 'bold';
+                                extenderBtn.title = `Quedan ${days} días. Puedes extender 15 días más`;
+                            }
+                        } else {
+                            timer.className = "timer timer-verde";
+                            
+                            // RESETEAR ESTILOS DEL BOTÓN si existe
+                            if (extenderBtn) {
+                                extenderBtn.style.animation = 'none';
+                                extenderBtn.style.backgroundColor = '#ffc107';
+                                extenderBtn.style.transform = 'scale(1)';
+                                extenderBtn.style.fontWeight = 'normal';
+                                extenderBtn.title = 'Extender 15 días (solo docentes)';
+                            }
+                        }
+                    }
+                });
+            }
+
+
+
+        
+        // Función principal que actualiza todos los cronómetros
+        function actualizarTodosLosCronometros() {
+            actualizarCronometrosReserva();
+            actualizarCronometrosPrestamo();
+        }
+        
+        // Actualizar cada segundo
+        setInterval(actualizarTodosLosCronometros, 1000);
+        
+        // Actualizar inmediatamente al cargar la página
+        document.addEventListener('DOMContentLoaded', actualizarTodosLosCronometros);
+        
+        // Animación para botones de extensión cuando el tiempo es crítico
+        document.addEventListener('DOMContentLoaded', function() {
+            // Destacar préstamos próximos a vencer
+            const timersPrestamo = document.querySelectorAll('[id^="timer-prestamo-"]');
+            
+            timersPrestamo.forEach(timer => {
+                const endDate = new Date(timer.dataset.end);
+                const now = new Date();
+                const diff = endDate - now;
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                
+                if (days <= 3 && diff > 0) {
+                    const row = timer.closest('tr');
+                    row.style.backgroundColor = '#fff3e0';
+                    row.style.borderLeft = '4px solid #ff9800';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

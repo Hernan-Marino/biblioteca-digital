@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Libros - Biblioteca</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'libros/css/styles.css' %}">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+
+    <script>
+        // Variables globales para permisos del usuario
+        var userIsBibliotecaria = {% if user.es_bibliotecaria %}true{% else %}false{% endif %};
+        var userIsAuthenticated = {% if user.is_authenticated %}true{% else %}false{% endif %};
+        
+        // URLs base usando Django template tags
+        var editarLibroUrlBase = "{% url 'editar_libro' 12345 %}".replace('12345', '');
+        var solicitarPrestamoUrlBase = "{% url 'solicitar_prestamo' 12345 %}".replace('12345', '');
+        var lapizImg = "{% static 'libros/img/lapiz.png' %}";
+        var trashImg = "{% static 'libros/img/trash.png' %}";
+        var libroAbiertoImg = "{% static 'libros/img/libro-abierto.png' %}";
+
+        // Funciones para abrir y cerrar el modal de baja
+        function abrirModal(libroId) {
+            console.log("Abriendo modal para libro ID:", libroId);
+            document.getElementById('libroIdInput').value = libroId;
+            document.getElementById('modal').style.display = 'block';
+        }
+
+        function cerrarModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        // Búsqueda en tiempo real usando AJAX (modificada para paginación)
+        $(document).ready(function() {
+            var searchTimeout;
+            var isSearching = false;
+            
+            $('#search-query').on('input', function() {
+                var query = $(this).val().trim();
+                
+                // Limpiar timeout anterior
+                clearTimeout(searchTimeout);
+                
+                // Si el campo está vacío, recargar la página para mostrar todos los libros paginados
+                if (query === '') {
+                    searchTimeout = setTimeout(function() {
+                        location.reload();
+                    }, 300);
+                    return;
+                }
+                
+                // Ejecutar búsqueda después de 300ms de inactividad
+                searchTimeout = setTimeout(function() {
+                    realizarBusqueda(query);
+                }, 300);
+            });
+            
+            function realizarBusqueda(query) {
+                isSearching = true;
+                
+                // Ocultar paginación durante búsqueda
+                $('.pagination-container').hide();
+                $('#search-status').text('Buscando...').show();
+                
+                $.ajax({
+                    url: '{% url "buscar_libros" %}',
+                    data: { 'q': query },
+                    dataType: 'json',
+                    success: function(data) {
+                        $('#libros-table').empty();
+                        $('#search-status').hide();
+
+                        if (data.length > 0) {
+                            data.forEach(function(libro) {
+                                if (!libro.id_libro) {
+                                    console.error("Libro sin id_libro:", libro);
+                                    return;
+                                }
+                                
+                                var acciones = construirAcciones(libro);
+                                var fila = construirFilaLibro(libro, acciones);
+                                $('#libros-table').append(fila);
+                            });
+                            
+                            // Mostrar contador de resultados
+                            $('#search-results-count').text(data.length + ' libros encontrados').show();
+                        } else {
+                            $('#libros-table').append('<tr><td colspan="10">No se encontraron libros que coincidan con tu búsqueda.</td></tr>');
+                            $('#search-results-count').text('0 libros encontrados').show();
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Error en AJAX:', error);
+                        $('#libros-table').html('<tr><td colspan="10">Error al realizar la búsqueda. Intenta de nuevo.</td></tr>');
+                        $('#search-status').hide();
+                    }
+                });
+            }
+            
+            function construirAcciones(libro) {
+                var acciones = '';
+                
+                if (userIsBibliotecaria) {
+                    var editUrl = "{% url 'editar_libro' 12345 %}".replace('12345', libro.id_libro);
+                    acciones += '<a href="' + editUrl + '" class="edit-link">';
+                    acciones += '<img src="' + lapizImg + '" alt="Editar" style="cursor: pointer; width: 20px; height: 20px;">';
+                    acciones += '</a> ';
+                    acciones += '<img src="' + trashImg + '" alt="Eliminar" onclick="abrirModal(' + libro.id_libro + ')" style="cursor: pointer; width: 20px; height: 20px; margin-left: 5px;"> ';
+                }
+                
+                if (userIsAuthenticated) {
+                    var puedePrestar = {{ user.puede_solicitar_prestamo|yesno:"true,false" }};
+                    var tieneSancionesCriticas = {{ user.tiene_sanciones_criticas|yesno:"true,false" }};
+                    var puedePrestarMas = {{ user.puede_solicitar_mas_prestamos|yesno:"true,false" }};
+                    
+                    if (!puedePrestar) {
+                        acciones += '<img src="{% static 'libros/img/bloqueado.png' %}" alt="Usuario Sancionado" style="width: 20px; height: 20px; margin-left: 5px; opacity: 0.5;" title="No puedes solicitar préstamos - Usuario sancionado">';
+                        acciones += '<span style="font-size: 10px; color: #dc3545; display: block;">Sancionado</span>';
+                    } else if (!puedePrestarMas) {
+                        acciones += '<img src="{% static 'libros/img/limite.png' %}" alt="Límite Alcanzado" style="width: 20px; height: 20px; margin-left: 5px; opacity: 0.5;" title="Límite de 3 préstamos alcanzado">';
+                    } else if (tieneSancionesCriticas) {
+                        acciones += '<a href="{% url 'verificar_sanciones_criticas' %}" style="color: #dc3545; text-decoration: none;">';
+                        acciones += '<img src="{% static 'libros/img/alerta.png' %}" alt="Compensación Requerida" style="width: 20px; height: 20px; margin-left: 5px;" title="Debes cumplir compensación">';
+                        acciones += '<span style="font-size: 10px; color: #dc3545; display: block;">Compensación</span>';
+                        acciones += '</a>';
+                    } else {
+                        var prestamoUrl = "{% url 'solicitar_prestamo' 12345 %}".replace('12345', libro.id_libro);
+                        acciones += '<a href="' + prestamoUrl + '">';
+                        acciones += '<img src="' + libroAbiertoImg + '" alt="Solicitar Préstamo" style="cursor: pointer; width: 20px; height: 20px; margin-left: 5px;" title="Solicitar Préstamo">';
+                        acciones += '</a>';
+                    }
+                } else {
+                    acciones += '<span style="font-size: 12px; color: #666;">Inicia sesión para solicitar préstamos</span>';
+                }
+                
+                return acciones;
+            }
+            
+            function construirFilaLibro(libro, acciones) {
+                var fila = '<tr>';
+                fila += '<td>' + (libro.num_inventario || '') + '</td>';
+                fila += '<td>' + (libro.titulo || '') + '</td>';
+                fila += '<td>' + (libro.autor || '') + '</td>';
+                fila += '<td>' + (libro.editorial || '') + '</td>';
+                fila += '<td>' + (libro.clasificacion_cdu || '') + '</td>';
+                fila += '<td>' + (libro.siglas_autor_titulo || '') + '</td>';
+                fila += '<td>' + (libro.sede || '') + '</td>';
+                fila += '<td>' + (libro.disponibilidad || '') + '</td>';
+                fila += '<td><img src="' + (libro.img || '') + '" alt="' + (libro.titulo || '') + '" width="100" onerror="this.src=\'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiIGZpbGw9IiNmMGYwZjAiLz48dGV4dCB4PSI1MCIgeT0iNTAiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzk5OTk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPk5vIEltYWdlbjwvdGV4dD48L3N2Zz4=\'"></td>';
+                fila += '<td>' + acciones + '</td>';
+                fila += '</tr>';
+                return fila;
+            }
+        });
+    </script>
+
+    <style>
+        body {
+            font-family: 'Calibri', 'Arial', sans-serif;
+        }
+
+        /* NUEVOS ESTILOS PARA PAGINACIÓN */
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+
+        .pagination {
+            display: flex;
+            gap: 5px;
+        }
+
+        .page-link {
+            display: inline-block;
+            padding: 8px 12px;
+            margin: 0 2px;
+            text-decoration: none;
+            color: #004c8c;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            background-color: white;
+            transition: all 0.3s ease;
+        }
+
+        .page-link:hover {
+            background-color: #e9ecef;
+            border-color: #adb5bd;
+        }
+
+        .page-link.current {
+            background-color: #004c8c;
+            color: white;
+            border-color: #004c8c;
+            font-weight: bold;
+        }
+
+        .page-link.disabled {
+            color: #6c757d;
+            background-color: #e9ecef;
+            border-color: #dee2e6;
+            cursor: not-allowed;
+        }
+
+        .pagination-info {
+            font-size: 14px;
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+        .pagination-jump {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .page-input {
+            width: 80px;
+            padding: 6px 8px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .btn-go {
+            padding: 6px 12px;
+            background-color: #004c8c;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background-color 0.3s ease;
+        }
+
+        .btn-go:hover {
+            background-color: #003d6b;
+        }
+
+        #search-status, #search-results-count {
+            display: none;
+            font-size: 14px;
+            color: #6c757d;
+            margin: 10px 0;
+            font-style: italic;
+        }
+
+        /* Responsive para paginación */
+        @media screen and (max-width: 768px) {
+            .pagination-container {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .pagination {
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            .page-link {
+                padding: 6px 10px;
+                font-size: 12px;
+            }
+
+            .pagination-jump {
+                justify-content: center;
+            }
+        }
+
+        /* Estilos existentes del modal y otros */
+        #modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 60px 0;
+        }
+
+        #modalContent {
+            background-color: #ffffff;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            width: 60%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        #modalContent h3 {
+            font-size: 1.8em;
+            color: #333;
+            margin-bottom: 20px;
+            font-family: 'Arial', sans-serif;
+        }
+
+        #modalContent label {
+            font-size: 1.1em;
+            color: #555;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        #modalContent input[type="text"], #modalContent input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1em;
+            color: #555;
+        }
+
+        #modalContent button {
+            padding: 12px 25px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin: 5px;
+            transition: background-color 0.3s ease;
+        }
+
+        #modalContent button:hover {
+            background-color: #45a049;
+        }
+
+        #modalContent button[type="button"] {
+            background-color: #f44336;
+        }
+
+        #modalContent button[type="button"]:hover {
+            background-color: #e53935;
+        }
+
+        #search-form {
+            margin-bottom: 20px;
+            position: relative;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        #search-query {
+            width: 100%;
+            padding: 10px 40px 10px 20px;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+            font-size: 16px;
+        }
+        
+        #search-query::placeholder {
+            color: #aaa;
+        }
+        
+        #search-form::after {
+            content: '🔍';
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+        
+        #search-query:hover {
+            border-color: #888;
+        }
+        
+        #search-query:focus {
+            border-color: #666;
+            outline: none;
+        }
+
+        header {
+            background-color: #004c8c;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        header h1 {
+            font-family: 'Arial', sans-serif;
+            font-size: 2em;
+        }
+
+        header h1::before {
+            content: '📚';
+            font-size: 1.5em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background-color: #004c8c;
+            color: white;
+        }
+
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        td img {
+            margin-right: 5px;
+        }
+
+        footer {
+            background-color: #004c8c;
+            color: white;
+            text-align: center;
+            padding: 10px 0;
+            font-size: 1rem;
+            margin-top: 30px;
+        }
+
+        .btn-carga-manual, .btn-carga-masiva {
+            display: inline-block;
+            padding: 10px 20px;
+            color: white;
+            text-align: center;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: background-color 0.3s ease;
+            margin-right: 10px;
+        }
+
+        .btn-carga-manual {
+            background-color: #4CAF50;
+        }
+
+        .btn-carga-manual:hover {
+            background-color: #45a049;
+        }
+
+        .btn-carga-masiva {
+            background-color: #2196F3;
+        }
+
+        .btn-carga-masiva:hover {
+            background-color: #1e87dc;
+        }
+
+        @media screen and (max-width: 768px) {
+            #modalContent {
+                width: 90%;
+                padding: 20px;
+            }
+
+            #search-form {
+                max-width: 90%;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 6px;
+            }
+
+            .btn-carga-manual, .btn-carga-masiva {
+                display: block;
+                width: 100%;
+                text-align: center;
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Biblioteca Digital</h1>
+        {% if user.is_authenticated %}
+            <span>Bienvenido/a {{ user.get_full_name }} 
+                {% if user.perfil == 'bibliotecaria' %}
+                    (Bibliotecaria)
+                {% elif user.perfil == 'docente' %}
+                    (Docente)
+                {% else %}
+                    (Alumno)
+                {% endif %}
+            </span>
+            <a href="{% url 'logout' %}" style="color: white; margin-left: 20px;">Cerrar Sesión</a>
+        {% else %}
+            <a href="{% url 'login' %}" style="color: white;">Iniciar Sesión</a>
+        {% endif %}
+    </header>
+    
+    <main>
+        <h2>Lista de Libros</h2>
+        
+        {% if user.es_bibliotecaria %}
+        <div style="margin-bottom: 20px;">
+            <a href="{% url 'alta_libro' %}" class="btn-carga-manual">Carga Manual</a>
+            <a href="{% url 'cargar_csv' %}" class="btn-carga-masiva">Carga Masiva</a>
+        </div>
+        {% endif %}
+
+        <div style="margin-bottom: 20px;">
+            <a href="{% url 'pantalla_principal' %}" class="btn-carga-manual" style="background-color: #004c8c;">🏠 Volver al Home</a>
+        </div>
+        
+        <!-- Barra de búsqueda -->
+        <form id="search-form">
+            <input type="text" id="search-query" placeholder="Buscar libros por título, autor o resumen... (deja vacío para ver todos)">
+        </form>
+
+        <!-- Estado de búsqueda -->
+        <div id="search-status"></div>
+        <div id="search-results-count"></div>
+
+        <!-- PAGINACIÓN SUPERIOR -->
+        {% include 'libros/includes/paginacion.html' %}
+
+        <!-- Tabla para mostrar los libros -->
+        <table>
+            <thead>
+                <tr>
+                    <th>Nº Inventario</th>
+                    <th>Título</th>
+                    <th>Autor</th>
+                    <th>Editorial</th>
+                    <th>CDU</th>
+                    <th>Siglas</th>
+                    <th>Sede</th>
+                    <th>Disponibilidad</th>
+                    <th>Imagen</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="libros-table">
+                {% for libro in libros %}
+                <tr>
+                    <td>{{ libro.num_inventario }}</td>
+                    <td>{{ libro.titulo }}</td>
+                    <td>{{ libro.autor }}</td>
+                    <td>{{ libro.editorial }}</td>
+                    <td>{{ libro.clasificacion_cdu }}</td>
+                    <td>{{ libro.siglas_autor_titulo }}</td>
+                    <td>{{ libro.sede }}</td>
+                    <td>{{ libro.disponibilidad }}</td>
+                    <td><img src="{{ libro.img }}" alt="{{ libro.titulo }}" width="100"></td>
+                    <td>
+                        {% if user.es_bibliotecaria %}
+                            <a href="{% url 'editar_libro' libro.id_libro %}">
+                                <img src="{% static 'libros/img/lapiz.png' %}" alt="Editar" style="cursor: pointer; width: 20px; height: 20px;">
+                            </a>
+                            <img src="{% static 'libros/img/trash.png' %}" alt="Eliminar" onclick="abrirModal({{ libro.id_libro }})" style="cursor: pointer; width: 20px; height: 20px; margin-left: 5px;">
+                        {% endif %}
+                        
+                        {% if user.is_authenticated %}
+                            {% if not user.puede_solicitar_prestamo %}
+                                <img src="{% static 'libros/img/bloqueado.png' %}" alt="Usuario Sancionado" style="width: 20px; height: 20px; margin-left: 5px; opacity: 0.5;" title="No puedes solicitar préstamos - Usuario sancionado">
+                                <span style="font-size: 10px; color: #dc3545; display: block;">Sancionado</span>
+                            {% elif not user.puede_solicitar_mas_prestamos %}
+                                <img src="{% static 'libros/img/limite.png' %}" alt="Límite Alcanzado" style="width: 20px; height: 20px; margin-left: 5px; opacity: 0.5;" title="Límite de 3 préstamos alcanzado">
+                            {% elif user.tiene_sanciones_criticas %}
+                                <a href="{% url 'verificar_sanciones_criticas' %}" style="color: #dc3545; text-decoration: none;">
+                                    <img src="{% static 'libros/img/alerta.png' %}" alt="Compensación Requerida" style="width: 20px; height: 20px; margin-left: 5px;" title="Debes cumplir compensación">
+                                    <span style="font-size: 10px; color: #dc3545; display: block;">Compensación</span>
+                                </a>
+                            {% else %}
+                                <a href="{% url 'solicitar_prestamo' libro.id_libro %}">
+                                    <img src="{% static 'libros/img/libro-abierto.png' %}" alt="Solicitar Préstamo" style="cursor: pointer; width: 20px; height: 20px; margin-left: 5px;" title="Solicitar Préstamo ({{ user.get_prestamos_disponibles }} disponibles)">
+                                </a>
+                                <span style="font-size: 9px; color: #28a745; display: block;">({{ user.get_prestamos_disponibles }}/3)</span>
+                            {% endif %}
+                        {% else %}
+                            <span style="font-size: 12px; color: #666;">Inicia sesión para solicitar préstamos</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="10">No hay libros disponibles.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- PAGINACIÓN INFERIOR -->
+        {% include 'libros/includes/paginacion.html' %}
+
+        <!-- Modal para confirmación de baja (solo visible para bibliotecarias) -->
+        {% if user.es_bibliotecaria %}
+        <div id="modal">
+            <div id="modalContent">
+                <h3>Confirmar Baja</h3>
+                <form id="bajaForm" method="POST" action="{% url 'baja_libro' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" name="libro_id" id="libroIdInput">
+                    <label for="motivoBaja">Motivo de baja:</label>
+                    <input type="text" name="motivo_baja" required>
+                    <label for="imagen_rota">Imagen del material roto:</label>
+                    <input type="file" name="imagen_rota" accept="image/*" required>
+                    <button type="submit">Confirmar</button>
+                    <button type="button" onclick="cerrarModal()">Cancelar</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+    </main>
+    
+    <footer>
+        <p>© 2025 ISFDyT 210. Todos los derechos reservados</p>
+    </footer>
+</body>
+</html>

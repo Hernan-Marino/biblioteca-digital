@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biblioteca Digital - ISFDyT 210</title>
+    {% load static %}
+    <style>
+        body {
+            font-family: 'Calibri', 'Arial', sans-serif;
+            background-color: #f4f4f8;
+            margin: 0;
+            padding: 0;
+        }
+        
+        header {
+            background-color: #004c8c;
+            color: white;
+            padding: 20px 0;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+        }
+        
+        .logo-section h1 {
+            margin: 0;
+            font-size: 2.5em;
+        }
+        
+        .logo-section h1::before {
+            content: '📚';
+            margin-right: 15px;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .user-welcome {
+            text-align: right;
+        }
+        
+        .user-name {
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        
+        .user-role {
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+        
+        .user-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.9em;
+        }
+        
+        .btn-outline-light {
+            border: 2px solid white;
+            color: white;
+        }
+        
+        .btn-outline-light:hover {
+            background: white;
+            color: #004c8c;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+            border: 2px solid #dc3545;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+            border-color: #c82333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        
+        .welcome-section {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .welcome-section h2 {
+            color: #004c8c;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+        
+        .welcome-section p {
+            font-size: 1.3em;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+        
+        .menu-card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+            position: relative;
+        }
+        
+        .menu-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+        
+        .menu-card .icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+        
+        .menu-card h3 {
+            color: #004c8c;
+            font-size: 1.5em;
+            margin-bottom: 15px;
+        }
+        
+        .menu-card p {
+            color: #666;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+        
+        .btn-primary {
+            background: #004c8c;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: background-color 0.3s;
+            border: none;
+        }
+        
+        .btn-primary:hover {
+            background: #003b6f;
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: background-color 0.3s;
+            border: none;
+            flex: 1;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+        }
+        
+        /* Estilos especiales para las tarjetas de sanciones */
+        .menu-card.sancion-usuario {
+            border-left: 5px solid #ff9800;
+        }
+        
+        .menu-card.sancion-bibliotecaria {
+            border-left: 5px solid #f44336;
+        }
+        
+        .menu-card.sancion-usuario .icon {
+            color: #ff9800;
+        }
+        
+        .menu-card.sancion-bibliotecaria .icon {
+            color: #f44336;
+        }
+        
+        /* Badge de notificación para sanciones pendientes */
+        .notification-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #f44336;
+            color: white;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        /* Alerta de sanciones activas */
+        .sancion-alert {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(238, 90, 36, 0.3);
+            animation: alertPulse 3s infinite;
+        }
+        
+        @keyframes alertPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        
+        .sancion-alert h3 {
+            margin: 0 0 10px 0;
+            font-size: 1.4em;
+        }
+        
+        .sancion-alert p {
+            margin: 0;
+            opacity: 0.9;
+        }
+        
+        .sancion-alert.critica {
+            background: linear-gradient(135deg, #d32f2f, #b71c1c);
+            animation: alertPulse 1.5s infinite;
+        }
+        
+        .messages {
+            margin-bottom: 20px;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        /* Estilo para información de límite de préstamos */
+        .prestamo-info {
+            background: #e3f2fd;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+        }
+        
+        .prestamo-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        footer {
+            background-color: #004c8c;
+            color: white;
+            text-align: center;
+            padding: 20px 0;
+            margin-top: 50px;
+        }
+        
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+            
+            .logo-section h1 {
+                font-size: 2em;
+            }
+            
+            .menu-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .welcome-section {
+                padding: 20px;
+            }
+            
+            .welcome-section h2 {
+                font-size: 2em;
+            }
+            
+            .prestamo-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo-section">
+                <h1>Biblioteca Digital</h1>
+            </div>
+            <div class="user-info">
+                <div class="user-welcome">
+                    <div class="user-name">{{ user.get_full_name }}</div>
+                    <div class="user-role">{{ user.get_perfil_display }}</div>
+                </div>
+                <div class="user-actions">
+                    <a href="{% url 'perfil_usuario' %}" class="btn btn-outline-light btn-sm">👤 Perfil</a>
+                    <a href="{% url 'logout' %}" class="btn btn-danger btn-sm">🚪 Salir</a>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <div class="container">
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        
+        <!-- Alerta de sanciones activas para usuarios -->
+        {% if user.tiene_sanciones_activas %}
+            <div class="sancion-alert {% if user.perfil == 'docente' and user.tiene_sanciones_criticas %}critica{% endif %}">
+                {% if user.perfil == 'docente' %}
+                    {% if user.tiene_sanciones_criticas %}
+                        <h3>🚫 COMPENSACIÓN REQUERIDA</h3>
+                        <p>Tienes 3 sanciones activas, debes devolver el material y traer un extra a tu elección para compensar. Ve a "Mis Sanciones" para más información.</p>
+                    {% else %}
+                        <h3>⚠️ Suspensión Activa</h3>
+                        <p>Tienes una sanción activa, no puedes solicitar préstamos durante 3 meses. Ve a "Mis Sanciones" para más información.</p>
+                    {% endif %}
+                {% else %}
+                    <h3>⚠️ Tienes Sanciones Activas</h3>
+                    <p>Estás inhabilitado/a para inscribirte a mesas de final. Ve a "Mis Sanciones" para más información y resuelve tu situación en biblioteca.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+                    
+        <div class="welcome-section">
+            <h2>¡Bienvenido/a!</h2>
+            <p>Sistema de Gestión Bibliotecaria - ISFDyT 210</p>
+        </div>
+        
+        <div class="menu-grid">
+            <div class="menu-card">
+                <div class="icon">📖</div>
+                <h3>Catálogo de Libros</h3>
+                <p>Explora nuestra colección de libros disponibles y solicita préstamos de manera fácil y rápida.</p>
+                <a href="{% url 'lista_libros' %}" class="btn btn-primary">Ver Libros</a>
+            </div>
+            
+            <div class="menu-card">
+                <div class="icon">🗺️</div>
+                <h3>Mapas</h3>
+                <p>Accede a nuestra colección de mapas geográficos e históricos para tus estudios.</p>
+                <a href="{% url 'mapas' %}" class="btn btn-primary">Ver Mapas</a>
+            </div>
+            
+            <div class="menu-card">
+                <div class="icon">💿</div>
+                <h3>Multimedia</h3>
+                <p>Descubre nuestros recursos multimedia: DVDs, CDs y material audiovisual educativo.</p>
+                <a href="{% url 'multimedia' %}" class="btn btn-primary">Ver Multimedia</a>
+            </div>
+            
+            <div class="menu-card">
+                <div class="icon">💻</div>
+                <h3>Notebooks</h3>
+                <p>Consulta la disponibilidad de notebooks para préstamo institucional.</p>
+                <a href="{% url 'notebook' %}" class="btn btn-primary">Ver Notebooks</a>
+            </div>
+            
+            <div class="menu-card">
+                <div class="icon">📽️</div>
+                <h3>Proyectores</h3>
+                <p>Reserva proyectores para tus presentaciones y actividades académicas.</p>
+                <a href="{% url 'proyector' %}" class="btn btn-primary">Ver Proyectores</a>
+            </div>
+            
+            <div class="menu-card">
+                <div class="icon">📋</div>
+                <h3>Mis Préstamos</h3>
+                
+                <!-- Información del límite de préstamos -->
+                {% if not user.es_bibliotecaria %}
+                    <div class="prestamo-info">
+                        <strong>Estado de Préstamos:</strong><br>
+                        <span style="font-size: 1.1em; font-weight: bold; color: #004c8c;">
+                            {{ user.get_prestamos_activos.count }}/3 préstamos activos
+                        </span>
+                        {% if user.get_prestamos_disponibles > 0 %}
+                            <br><span style="color: #4caf50;">
+                                Puedes solicitar {{ user.get_prestamos_disponibles }} más
+                            </span>
+                        {% else %}
+                            <br><span style="color: #f44336; font-weight: bold;">
+                                Límite alcanzado
+                            </span>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                <p>Revisa el estado de tus préstamos actuales y el historial de solicitudes.</p>
+
+                <!-- Botones de acción -->
+                <div class="prestamo-buttons">
+                    <a href="{% url 'prestamos_solicitados' %}" class="btn btn-primary" style="flex: 1;">Ver Todos</a>
+                    {% if not user.es_bibliotecaria %}
+                        <a href="{% url 'mis_prestamos_activos' %}" class="btn btn-success">
+                            Activos ({{ user.get_prestamos_activos.count }})
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Tarjeta de Mis Sanciones (para todos los usuarios) -->
+            <div class="menu-card sancion-usuario">
+                <div class="icon">⚖️</div>
+                <h3>Mis Sanciones</h3>
+                <p>Consulta el estado de tus sanciones y verifica si tienes inhabilitaciones activas para mesas de final.</p>
+                {% if user.tiene_sanciones_activas %}
+                    <div class="notification-badge">!</div>
+                {% endif %}
+                <a href="{% url 'mis_sanciones' %}" class="btn btn-primary">Ver Estado</a>
+            </div>
+            
+            {% if user.es_bibliotecaria %}
+            <div class="menu-card">
+                <div class="icon">⚙️</div>
+                <h3>Gestión de Préstamos</h3>
+                <p>Panel administrativo para gestionar solicitudes y préstamos activos.</p>
+                <a href="{% url 'gestionar_prestamos' %}" class="btn btn-primary">Gestionar</a>
+            </div>
+            
+            <!-- Tarjeta de Gestión de Sanciones (solo bibliotecarias) -->
+            <div class="menu-card sancion-bibliotecaria">
+                {% if sanciones_pendientes_count > 0 %}
+                    <div class="notification-badge">{{ sanciones_pendientes_count }}</div>
+                {% endif %}
+                <div class="icon">⚠️</div>
+                <h3>Gestión de Sanciones</h3>
+                <p>Administra las sanciones por préstamos vencidos. Confirma o cancela sanciones según corresponda.
+                {% if sanciones_pendientes_count > 0 %}
+                    <br><strong style="color: #f44336;">{{ sanciones_pendientes_count }} sanción{% if sanciones_pendientes_count != 1 %}es{% endif %} pendiente{% if sanciones_pendientes_count != 1 %}s{% endif %}</strong>
+                {% endif %}
+                </p>
+                <a href="{% url 'gestionar_sanciones' %}" class="btn btn-primary">Gestionar Sanciones</a>
+            </div>
+            
+            <div class="menu-card">
+                <div class="icon">📊</div>
+                <h3>Registro de Bajas</h3>
+                <p>Consulta el historial de materiales dados de baja y reactivaciones.</p>
+                <a href="{% url 'registro_de_bajas' %}" class="btn btn-primary">Ver Registro</a>
+            </div>
+
+            <div class="menu-card">
+                <div class="icon">👥</div>
+                <h3>Gestión de Usuarios</h3>
+                <p>Administrar usuarios del sistema, crear, editar y eliminar cuentas.</p>
+                <a href="{% url 'gestion_usuarios' %}" class="btn btn-primary">Ver Registro</a>
+            </div>
+            {% endif %}
+            
+            <div class="menu-card">
+                <div class="icon">📋</div>
+                <h3>Varios</h3>
+                <p>Consulta otros materiales disponibles en nuestra biblioteca.</p>
+                <a href="{% url 'varios' %}" class="btn btn-primary">Ver Todos</a>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>© 2025 ISFDyT 210. Todos los derechos reservados</p>
+    </footer>
+
+    <script>
+        // Verificar sanciones activas al cargar la página
+        document.addEventListener('DOMContentLoaded', function() {
+            // Si el usuario tiene sanciones activas, hacer que la tarjeta destaque más
+            const sancionCard = document.querySelector('.menu-card.sancion-usuario');
+            const hasSanciones = document.querySelector('.sancion-alert');
+            
+            if (hasSanciones && sancionCard) {
+                sancionCard.style.animation = 'pulse 2s infinite';
+                sancionCard.style.borderLeftWidth = '8px';
+            }
+        });
+    </script>
+</body>
+</html>

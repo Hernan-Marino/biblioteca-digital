@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestionar Sanciones - Biblioteca</title>
+    <style>
+        body {
+            font-family: 'Calibri', 'Arial', sans-serif;
+            background-color: #f4f4f8;
+            margin: 0;
+            padding: 0;
+        }
+        
+        header {
+            background-color: #004c8c;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 20px auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-volver {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: #004c8c;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        
+        .btn-volver:hover {
+            background-color: #003b6f;
+            text-decoration: none;
+            color: white;
+        }
+        
+        .messages {
+            list-style: none;
+            padding: 0;
+            margin-bottom: 20px;
+        }
+        
+        .messages li {
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+        }
+        
+        .success {
+            background-color: #dff0d8;
+            color: #3c763d;
+            border-left: 4px solid #3c763d;
+        }
+        
+        .error {
+            background-color: #f2dede;
+            color: #a94442;
+            border-left: 4px solid #a94442;
+        }
+        
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            padding: 8px 16px;
+            background-color: #f1f1f1;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            text-decoration: none;
+            color: #333;
+            transition: all 0.2s;
+        }
+        
+        .filter-btn:hover {
+            background-color: #e0e0e0;
+            text-decoration: none;
+            color: #333;
+        }
+        
+        .filter-btn.active {
+            background-color: #004c8c;
+            color: white;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .stat-number {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background-color: #004c8c;
+            color: white;
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+        }
+        
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .sancion-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 11px;
+            font-weight: bold;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .sancion-pendiente { 
+            background-color: #ff9800; 
+            animation: pulse 2s infinite;
+        }
+        .sancion-confirmada { 
+            background-color: #f44336; 
+        }
+        .sancion-cancelada { 
+            background-color: #9e9e9e; 
+        }
+        .sancion-cumplida { 
+            background-color: #4caf50; 
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .acciones-container {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 120px;
+        }
+        
+        .btn-action {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 4px;
+            text-decoration: none;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            font-size: 11px;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        .btn-confirmar { 
+            background-color: #f44336; 
+        }
+        .btn-confirmar:hover { 
+            background-color: #d32f2f;
+            text-decoration: none;
+            color: white;
+        }
+        
+        .btn-cancelar { 
+            background-color: #9e9e9e; 
+        }
+        .btn-cancelar:hover { 
+            background-color: #757575;
+            text-decoration: none;
+            color: white;
+        }
+        
+        .btn-devolver { 
+            background-color: #4caf50; 
+        }
+        .btn-devolver:hover { 
+            background-color: #388e3c;
+            text-decoration: none;
+            color: white;
+        }
+        
+        .btn-catalogo {
+            background-color: #2196f3;
+            font-size: 10px;
+            padding: 3px 6px;
+        }
+        .btn-catalogo:hover {
+            background-color: #1976d2;
+            text-decoration: none;
+            color: white;
+        }
+        
+        .btn-revocar { 
+            background-color: #ff5722; 
+        }
+        .btn-revocar:hover { 
+            background-color: #e64a19;
+            text-decoration: none;
+            color: white;
+        }
+        
+        .estado-libro {
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+        
+        .libro-disponible {
+            background-color: #e8f5e8;
+            color: #2e7d32;
+        }
+        
+        .libro-no-disponible {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+        
+        .estado-catalogo {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-weight: bold;
+            margin-top: 2px;
+            display: inline-block;
+        }
+        
+        .catalogo-disponible {
+            background-color: #e8f5e8;
+            color: #2e7d32;
+        }
+        
+        .catalogo-no-disponible {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .info-adicional {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+        }
+        
+        .empty-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+            font-style: italic;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                padding: 15px;
+            }
+            
+            .stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .filters {
+                flex-direction: column;
+            }
+            
+            .filter-btn {
+                width: 100%;
+                text-align: center;
+            }
+            
+            table {
+                font-size: 12px;
+            }
+            
+            th, td {
+                padding: 8px 4px;
+            }
+            
+            .acciones-container {
+                min-width: 100px;
+            }
+            
+            .btn-action {
+                font-size: 10px;
+                padding: 4px 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Gestión de Sanciones - Biblioteca Digital</h1>
+    </header>
+    
+    <div class="container">
+        <a href="{% url 'pantalla_principal' %}" class="btn-volver">← Volver a Pantalla Principal</a>
+        
+        <h2>Gestión de Sanciones</h2>
+        
+        {% if messages %}
+        <ul class="messages">
+            {% for message in messages %}
+            <li class="{{ message.tags }}">{{ message }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number">{{ total_pendientes }}</div>
+                <div class="stat-label">Sanciones Pendientes</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ total_confirmadas }}</div>
+                <div class="stat-label">Sanciones Activas</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ libros_fuera_catalogo }}</div>
+                <div class="stat-label">Libros Fuera del Catálogo</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ sanciones|length }}</div>
+                <div class="stat-label">Total Mostradas</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-number">{{ docentes_suspendidos }}</div>
+                <div class="stat-label">Docentes Suspendidos</div>
+            </div>
+
+        </div>
+        
+      <div class="filters">
+    <a href="{% url 'gestionar_sanciones' %}?filtro=pendientes&filtro_tipo={{ filtro_tipo }}" 
+       class="filter-btn {% if filtro == 'pendientes' %}active{% endif %}">
+       🔄 Pendientes ({{ total_pendientes }})
+    </a>
+    <a href="{% url 'gestionar_sanciones' %}?filtro=confirmadas&filtro_tipo={{ filtro_tipo }}" 
+       class="filter-btn {% if filtro == 'confirmadas' %}active{% endif %}">
+       ⚠️ Confirmadas ({{ total_confirmadas }})
+    </a>
+    <a href="{% url 'gestionar_sanciones' %}?filtro=canceladas&filtro_tipo={{ filtro_tipo }}" 
+       class="filter-btn {% if filtro == 'canceladas' %}active{% endif %}">
+       ❌ Canceladas
+    </a>
+    <a href="{% url 'gestionar_sanciones' %}?filtro=cumplidas&filtro_tipo={{ filtro_tipo }}" 
+       class="filter-btn {% if filtro == 'cumplidas' %}active{% endif %}">
+       ✅ Cumplidas
+    </a>
+    <a href="{% url 'gestionar_sanciones' %}?filtro=todas&filtro_tipo={{ filtro_tipo }}" 
+       class="filter-btn {% if filtro == 'todas' %}active{% endif %}">
+       📋 Todas
+    </a>
+</div>
+                <!-- NUEVOS FILTROS POR TIPO DE USUARIO -->
+        <div class="filters" style="border-top: 1px solid #eee; padding-top: 15px; margin-top: 15px;">
+            <h4 style="margin: 0 0 10px 0; color: #666;">Filtrar por Tipo:</h4>
+            <a href="{% url 'gestionar_sanciones' %}?filtro={{ filtro }}&filtro_tipo=todos" 
+            class="filter-btn {% if filtro_tipo == 'todos' %}active{% endif %}">
+            Todos los Tipos
+            </a>
+            <a href="{% url 'gestionar_sanciones' %}?filtro={{ filtro }}&filtro_tipo=alumno" 
+            class="filter-btn {% if filtro_tipo == 'alumno' %}active{% endif %}">
+            Sanciones Alumno ({{ total_alumnos }})
+            </a>
+            <a href="{% url 'gestionar_sanciones' %}?filtro={{ filtro }}&filtro_tipo=docente" 
+            class="filter-btn {% if filtro_tipo == 'docente' %}active{% endif %}">
+            Sanciones Docente ({{ total_docentes }})
+            </a>
+        </div>
+
+
+
+        {% if sanciones %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Usuario</th>
+                        <th>Libro / Estado</th>
+                        <th>Estado Libro</th>
+                        <th>Tipo Usuario</th>
+                        <th>Tipo Sanción</th>
+                        <th>Estado</th>
+                        <th>Fechas</th>
+                        <th>Motivo</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sancion in sanciones %}
+                    <tr>
+                        <!-- Columna ID -->
+                        <td><strong>#{{ sancion.id_sancion }}</strong></td>
+                        
+                        <!-- Columna Usuario -->
+                        <td>
+                            {% if sancion.usuario %}
+                                <strong>{{ sancion.usuario.get_full_name }}</strong><br>
+                                <small style="color: #666;">{{ sancion.usuario.email }}</small>
+                            {% else %}
+                                <strong style="color: #999;">Usuario eliminado</strong><br>
+                                <small style="color: #999;">Sistema</small>
+                            {% endif %}
+                        </td>
+                        
+                        <!-- Columna Libro / Estado -->
+                        <td>
+                            <strong>{{ sancion.prestamo.libro.titulo|truncatechars:30 }}</strong><br>
+                            <div class="estado-libro {% if sancion.prestamo.libro.estado == 'Disponible' %}libro-disponible{% else %}libro-no-disponible{% endif %}">
+                                📚 {{ sancion.prestamo.libro.estado }}
+                            </div>
+                        </td>
+                        
+                        <!-- Columna Estado Libro -->
+                        <td>
+                            {% if sancion.estado == 'cancelada' %}
+                                {% if sancion.libro_devuelto_catalogo %}
+                                    <span style="background-color: #e8f5e8; color: #2e7d32; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold;">
+                                        ✅ En Catálogo
+                                    </span>
+                                    <br>
+                                    <small style="color: #666; font-size: 10px;">
+                                        Devuelto: {{ sancion.fecha_devolucion_catalogo|date:"d/m H:i" }}
+                                    </small>
+                                {% else %}
+                                    <span style="background-color: #fff3cd; color: #856404; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold;">
+                                        ⚠️ Fuera del Catálogo
+                                    </span>
+                                    <br>
+                                    <small style="color: #dc3545; font-size: 10px;">
+                                        No disponible para préstamos
+                                    </small>
+                                {% endif %}
+                            {% elif sancion.estado == 'cumplida' %}
+                                <span style="background-color: #e8f5e8; color: #2e7d32; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold;">
+                                    ✅ En Catálogo
+                                </span>
+                            {% elif sancion.prestamo.libro.estado == 'Disponible' %}
+                                <span style="background-color: #e8f5e8; color: #2e7d32; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold;">
+                                    ✅ Disponible
+                                </span>
+                            {% else %}
+                                <span style="background-color: #ffebee; color: #c62828; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold;">
+                                    ❌ No Disponible
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Columna Tipo Usuario -->
+                        <td>
+                            {% if sancion.usuario %}
+                                {% if sancion.usuario.perfil == 'bibliotecaria' %}
+                                    <span style="background-color: #6f42c1; color: white; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold;">
+                                        BIBLIOTECARIA
+                                    </span>
+                                {% elif sancion.usuario.perfil == 'docente' %}
+                                    <span style="background-color: #17a2b8; color: white; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold;">
+                                        DOCENTE
+                                    </span>
+                                {% else %}
+                                    <span style="background-color: #28a745; color: white; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold;">
+                                        ALUMNO
+                                    </span>
+                                {% endif %}
+                                
+                                <!-- Mostrar información adicional solo si es sanción de docente -->
+                                {% if sancion.tipo_usuario_sancion == 'docente' %}
+                                    <br>
+                                    <small style="color: #666; font-size: 10px;">
+                                        Suspensión 3 meses
+                                    </small>
+                                    {% if sancion.acumulado_sanciones >= 3 %}
+                                    <br>
+                                    <span style="background-color: #dc3545; color: white; padding: 2px 6px; border-radius: 10px; font-size: 9px;">
+                                        {{ sancion.acumulado_sanciones }} ACUMULADAS
+                                    </span>
+                                    {% elif sancion.acumulado_sanciones > 0 %}
+                                    <br>
+                                    <small style="color: #17a2b8; font-size: 10px;">
+                                        {{ sancion.acumulado_sanciones }} acumulada(s)
+                                    </small>
+                                    {% endif %}
+                                {% endif %}
+                            {% else %}
+                                <span style="background-color: #6c757d; color: white; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold;">
+                                    USUARIO ELIMINADO
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Columna Tipo Sanción -->
+                        <td>{{ sancion.get_tipo_sancion_display }}</td>
+                        
+                        <!-- Columna Estado -->
+                        <td>
+                            <span class="sancion-badge sancion-{{ sancion.estado }}">
+                                {% if sancion.estado == 'pendiente' %}
+                                    🔄 {{ sancion.get_estado_display }}
+                                {% elif sancion.estado == 'confirmada' %}
+                                    ⚠️ {{ sancion.get_estado_display }}
+                                {% elif sancion.estado == 'cancelada' %}
+                                    ❌ {{ sancion.get_estado_display }}
+                                {% elif sancion.estado == 'cumplida' %}
+                                    ✅ {{ sancion.get_estado_display }}
+                                {% else %}
+                                    {{ sancion.get_estado_display }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        
+                        <!-- Columna Fechas -->
+                        <td>
+                            <strong>Creación:</strong><br>
+                            <small>{{ sancion.fecha_creacion|date:"d/m/Y H:i" }}</small><br>
+                            {% if sancion.fecha_confirmacion %}
+                                <strong>Confirmación:</strong><br>
+                                <small>{{ sancion.fecha_confirmacion|date:"d/m/Y H:i" }}</small>
+                            {% endif %}
+                            {% if sancion.fecha_finalizacion %}
+                                <strong>Finalización:</strong><br>
+                                <small>{{ sancion.fecha_finalizacion|date:"d/m/Y H:i" }}</small>
+                            {% endif %}
+                        </td>
+                        
+                        <!-- Columna Motivo -->
+                        <td>
+                            <span title="{{ sancion.motivo }}">{{ sancion.motivo|truncatechars:40 }}</span>
+                            {% if sancion.observaciones_bibliotecaria %}
+                                <div class="info-adicional">
+                                    <strong>Obs:</strong> {{ sancion.observaciones_bibliotecaria|truncatechars:30 }}
+                                </div>
+                            {% endif %}
+                        </td>
+                        
+                        <!-- Columna Acciones -->
+                        <td>
+                            <div class="acciones-container">
+                                {% if sancion.estado == 'pendiente' %}
+                                    <a href="{% url 'confirmar_sancion' sancion.id_sancion %}" 
+                                    class="btn-action btn-confirmar"
+                                    onclick="return confirm('¿Confirmar la sanción para {{ sancion.usuario.get_full_name }}?')"
+                                    title="Confirmar sanción">
+                                    ✓ Confirmar
+                                    </a>
+                                    <a href="{% url 'cancelar_sancion' sancion.id_sancion %}" 
+                                    class="btn-action btn-cancelar"
+                                    title="Cancelar sanción">
+                                    ✗ Cancelar
+                                    </a>
+                                {% elif sancion.estado == 'confirmada' %}
+                                    <a href="{% url 'marcar_libro_devuelto' sancion.id_sancion %}" 
+                                    class="btn-action btn-devolver"
+                                    onclick="return confirm('¿Confirmar que {{ sancion.usuario.get_full_name }} devolvió el libro &quot;{{ sancion.prestamo.libro.titulo }}&quot;?')"
+                                    title="Marcar libro como devuelto">
+                                    📚 Libro Devuelto
+                                    </a>
+                                    <a href="{% url 'cancelar_sancion' sancion.id_sancion %}" 
+                                    class="btn-action btn-revocar"
+                                    title="Revocar sanción">
+                                    🔄 Revocar
+                                    </a>
+
+                                    <!-- Botón de reseteo para docentes con 3+ sanciones -->
+                                    {% if sancion.tipo_usuario_sancion == 'docente' and sancion.acumulado_sanciones >= 3 %}
+                                        <a href="{% url 'resetear_acumulado_docente' sancion.usuario.id %}" 
+                                        class="btn-action btn-devolver"
+                                        style="background-color: #17a2b8;"
+                                        onclick="return confirm('¿Confirmar que {{ sancion.usuario.get_full_name }} cumplió con la compensación y resetear su acumulado?')"
+                                        title="Resetear acumulado tras compensación">
+                                        🔄 Resetear Acumulado
+                                        </a>
+                                    {% endif %}
+
+                                {% elif sancion.estado == 'cancelada' %}
+                                    {% if not sancion.libro_devuelto_catalogo %}
+                                        <a href="{% url 'devolver_libro_catalogo' sancion.id_sancion %}" 
+                                        class="btn-action btn-devolver"
+                                        title="Devolver libro al catálogo">
+                                        📚 Devolver al Catálogo
+                                        </a>
+                                        <span style="color: #ff9800; font-style: italic; font-size: 10px; display: block; margin-top: 4px;">
+                                            Libro fuera del catálogo
+                                        </span>
+                                    {% else %}
+                                        <span style="color: #4caf50; font-style: italic; font-size: 11px;">
+                                            ✅ Libro en catálogo
+                                        </span>
+                                        <span style="color: #999; font-size: 10px; display: block; margin-top: 2px;">
+                                            Devuelto: {{ sancion.fecha_devolucion_catalogo|date:"d/m/y H:i" }}
+                                        </span>
+                                    {% endif %}
+                                {% elif sancion.estado == 'cumplida' %}
+                                    <span style="color: #4caf50; font-style: italic; font-size: 11px;">
+                                        ✅ Finalizada
+                                    </span>
+                                {% else %}
+                                    <span style="color: #999; font-style: italic; font-size: 11px;">
+                                        Sin acciones
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-message">
+            <h3>📋 No hay sanciones</h3>
+            <p>No hay sanciones que coincidan con el filtro seleccionado.</p>
+            {% if filtro != 'todas' %}
+                <a href="{% url 'gestionar_sanciones' %}?filtro=todas" class="btn-action btn-confirmar" style="display: inline-block; margin-top: 10px;">
+                    Ver todas las sanciones
+                </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        // Actualizar la página cada 30 segundos para mostrar cambios en tiempo real
+        setTimeout(function() {
+            location.reload();
+        }, 30000);
+
+        // Función para confirmar acciones críticas
+        function confirmarAccion(mensaje) {
+            return confirm(mensaje);
+        }
+
+        // Agregar tooltips dinámicos
+        document.addEventListener('DOMContentLoaded', function() {
+            const badges = document.querySelectorAll('.sancion-badge');
+            badges.forEach(badge => {
+                if (badge.classList.contains('sancion-pendiente')) {
+                    badge.title = 'Esta sanción está esperando revisión de la bibliotecaria';
+                } else if (badge.classList.contains('sancion-confirmada')) {
+                    badge.title = 'Sanción activa - Usuario inhabilitado para mesas de final';
+                } else if (badge.classList.contains('sancion-cumplida')) {
+                    badge.title = 'Sanción finalizada - Material devuelto';
+                } else if (badge.classList.contains('sancion-cancelada')) {
+                    badge.title = 'Sanción cancelada por la bibliotecaria';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
